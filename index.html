@@ -128,17 +128,20 @@
         flex-wrap: wrap;
       }
       .mistakes-count { font-weight: 700; color: var(--ink); }
-      .dots { display: inline-flex; gap: 6px; vertical-align: middle; flex: none; }
+      .dots {
+        display: inline-flex; gap: 7px; vertical-align: middle; flex: none;
+        min-width: 113px; /* 6 dots x 13px + 5 gaps x 7px, so the row never collapses */
+      }
       .dot {
-        width: 11px; height: 11px; border-radius: 50%;
-        background: var(--muted);
+        width: 13px; height: 13px; border-radius: 50%;
+        background: var(--ink);
         display: inline-block;
-        flex: 0 0 11px;
+        flex: 0 0 13px;
       }
       .dot.used {
         background: transparent;
-        box-shadow: inset 0 0 0 2px var(--muted);
-        opacity: 0.45;
+        box-shadow: inset 0 0 0 2px var(--ink);
+        opacity: 0.35;
       }
       .selected-count { font-weight: 600; color: var(--ink); white-space: nowrap; }
 
@@ -480,7 +483,7 @@
       <div class="status-row">
         <span class="status-left">Mistakes left
           <span class="mistakes-count" id="mistakesCount" aria-hidden="true">6</span>
-          <span class="dots" id="dots" aria-hidden="true"></span>
+          <span class="dots" id="dots" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>
           <span class="sr-only" id="dotsSr"></span>
         </span>
         <span class="selected-count" id="selectedCount">Pick 4 tiles</span>
