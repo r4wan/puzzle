@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>A Little Puzzle for Cassy</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff;
+        --panel: #f4f4f2;
+        --ink: #121212;
+        --muted: #5f5f5c;
+        --line: #d9d9d4;
+        --tile: #efefe6;
+        --tile-hover: #e5e5d8;
+        --tile-selected: #5a594e;
+        --tile-selected-ink: #ffffff;
+        --yellow: #f9df6d;
+        --green: #a0c35a;
+        --blue: #b0c4ef;
+        --orange: #f5b26b;
+        --purple: #ba81c5;
+        --solved-ink: #121212;
+        --accent: #121212;
+        --accent-ink: #ffffff;
+        --toast-bg: #121212;
+        --toast-ink: #ffffff;
+        --shadow: 0 10px 30px rgba(18, 18, 18, 0.12);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #161616;
+          --panel: #222220;
+          --ink: #f2f2ee;
+          --muted: #b8b8b0;
+          --line: #3a3a36;
+          --tile: #2c2c28;
+          --tile-hover: #383832;
+          --tile-selected: #e8e8dc;
+          --tile-selected-ink: #161616;
+          --yellow: #d9b93a;
+          --green: #7da33e;
+          --blue: #7d97cf;
+          --orange: #d18a3f;
+          --purple: #9a5fa8;
+          --solved-ink: #121212;
+          --accent: #f2f2ee;
+          --accent-ink: #161616;
+          --toast-bg: #f2f2ee;
+          --toast-ink: #161616;
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button { font: inherit; cursor: pointer; min-height: 44px; }
+      button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+      button:disabled { cursor: default; opacity: 0.45; }
+
+      main {
+        max-width: 600px;
+        margin: 0 auto;
+        padding: 28px 16px 24px;
+      }
+      .kicker {
+        margin: 0 0 8px;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        text-align: center;
+      }
+      h1 {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(30px, 8vw, 44px);
+        line-height: 1.08;
+        font-weight: 700;
+        text-align: center;
+        letter-spacing: -0.01em;
+      }
+      .lede {
+        margin: 12px auto 0;
+        max-width: 44ch;
+        text-align: center;
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      .rule {
+        border: 0;
+        border-top: 1px solid var(--ink);
+        margin: 22px 0 4px;
+        position: relative;
+      }
+      .rule::after {
+        content: "";
+        display: block;
+        border-top: 3px solid var(--ink);
+        margin-top: 3px;
+      }
+
+      .status-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 2px 12px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .dots { display: inline-flex; gap: 6px; vertical-align: middle; margin-left: 6px; }
+      .dot {
+        width: 11px; height: 11px; border-radius: 50%;
+        background: var(--muted);
+        display: inline-block;
+      }
+      .dot.used { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); }
+      .selected-count { font-weight: 600; color: var(--ink); white-space: nowrap; }
+
+      .solved { display: grid; gap: 8px; margin-bottom: 8px; }
+      .solved:empty { margin-bottom: 0; }
+      .solved-bar {
+        border-radius: 10px;
+        padding: 14px 12px 12px;
+        text-align: center;
+        color: var(--solved-ink);
+        animation: pop 0.35s ease;
+      }
+      .solved-bar .cat {
+        display: block;
+        font-weight: 800;
+        font-size: 15px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .solved-bar .words {
+        display: block;
+        margin-top: 3px;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+      }
+      .solved-bar.yellow { background: var(--yellow); }
+      .solved-bar.green { background: var(--green); }
+      .solved-bar.blue { background: var(--blue); }
+      .solved-bar.orange { background: var(--orange); }
+      .solved-bar.purple { background: var(--purple); }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 7px;
+      }
+      .tile {
+        border: 0;
+        border-radius: 10px;
+        background: var(--tile);
+        color: var(--ink);
+        min-height: 64px;
+        padding: 8px 3px;
+        font-size: clamp(12px, 3.6vw, 17px);
+        line-height: 1.15;
+        font-weight: 800;
+        letter-spacing: 0;
+        text-transform: uppercase;
+        overflow-wrap: break-word;
+        transition: background 0.15s ease, transform 0.1s ease;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+      .tile.long {
+        font-size: clamp(9.5px, 2.85vw, 14px);
+        letter-spacing: -0.01em;
+        overflow-wrap: normal;
+        word-break: keep-all;
+      }
+      .tile:hover { background: var(--tile-hover); }
+      .tile:active { transform: scale(0.97); }
+      .tile[aria-pressed="true"] {
+        background: var(--tile-selected);
+        color: var(--tile-selected-ink);
+      }
+      .tile.shake { animation: shake 0.4s ease; }
+      .tile.bounce { animation: bounce 0.45s ease; }
+
+      @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-5px); }
+        40% { transform: translateX(5px); }
+        60% { transform: translateX(-4px); }
+        80% { transform: translateX(4px); }
+      }
+      @keyframes bounce {
+        0% { transform: translateY(0); }
+        40% { transform: translateY(-8px); }
+        100% { transform: translateY(0); }
+      }
+      @keyframes pop {
+        from { transform: scale(0.97); opacity: 0.4; }
+        to { transform: scale(1); opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .tile.shake, .tile.bounce, .solved-bar, .confetti i { animation: none !important; }
+        .tile { transition: none; }
+      }
+
+      .hint-box {
+        margin-top: 16px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px 16px;
+        display: none;
+      }
+      .hint-box.show { display: block; }
+      .hint-box h2 {
+        margin: 0 0 8px;
+        font-size: 13px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .hint-box ol { margin: 0; padding-left: 20px; }
+      .hint-box li { margin: 6px 0; line-height: 1.45; font-size: 15px; }
+
+      .controls {
+        position: sticky;
+        bottom: 0;
+        margin: 20px -16px 0;
+        padding: 12px 16px calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        background: color-mix(in srgb, var(--bg) 92%, transparent);
+        backdrop-filter: blur(8px);
+        border-top: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .btn {
+        border: 1.5px solid var(--ink);
+        background: transparent;
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 10px 18px;
+        font-size: 15px;
+        font-weight: 600;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .btn:active { transform: scale(0.97); }
+      .btn-hint { padding: 10px 16px; }
+      .btn-submit {
+        margin-left: auto;
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: var(--accent);
+        padding: 12px 30px;
+        font-size: 16px;
+        font-weight: 700;
+        min-height: 52px;
+        min-width: 128px;
+      }
+      .btn-submit:disabled {
+        background: transparent;
+        color: var(--muted);
+        border-color: var(--line);
+        opacity: 1;
+      }
+      .minor-row {
+        display: flex;
+        justify-content: flex-end;
+        gap: 4px;
+        margin-top: 10px;
+      }
+      .minor-btn {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 600;
+        padding: 8px 12px;
+        border-radius: 999px;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .reveal-cta {
+        display: none;
+        width: 100%;
+        margin-top: 18px;
+        border: 0;
+        border-radius: 14px;
+        padding: 16px;
+        background: var(--purple);
+        color: #ffffff;
+        font-size: 16px;
+        font-weight: 800;
+        box-shadow: var(--shadow);
+      }
+      .reveal-cta.show { display: block; animation: pop 0.35s ease; }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        top: 18px;
+        transform: translate(-50%, -16px);
+        background: var(--toast-bg);
+        color: var(--toast-ink);
+        font-weight: 700;
+        font-size: 15px;
+        padding: 12px 20px;
+        border-radius: 10px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+        z-index: 20;
+        max-width: calc(100vw - 32px);
+        text-align: center;
+        box-shadow: var(--shadow);
+      }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+      .surprise {
+        display: none;
+        margin-top: 28px;
+        border: 2px solid var(--ink);
+        border-radius: 18px;
+        padding: 30px 22px 26px;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+        background: var(--bg);
+      }
+      .surprise.show { display: block; animation: pop 0.45s ease; }
+      .surprise .over {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .surprise h2 {
+        margin: 10px 0 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(28px, 7.5vw, 40px);
+        line-height: 1.12;
+      }
+      .surprise .race {
+        margin: 16px 0 0;
+        font-size: clamp(20px, 5.6vw, 26px);
+        font-weight: 800;
+        letter-spacing: 0.01em;
+      }
+      .surprise .when {
+        margin: 6px 0 0;
+        font-size: 17px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .details {
+        margin: 22px auto 0;
+        max-width: 420px;
+        text-align: left;
+        display: grid;
+        gap: 0;
+      }
+      .detail {
+        display: flex;
+        gap: 14px;
+        padding: 13px 2px;
+        border-top: 1px solid var(--line);
+        align-items: baseline;
+      }
+      .detail:last-child { border-bottom: 1px solid var(--line); }
+      .detail .label {
+        flex: 0 0 104px;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .detail .value { font-size: 16px; line-height: 1.45; font-weight: 600; }
+      .detail .value small { display: block; font-weight: 500; color: var(--muted); font-size: 14px; }
+      .cheer {
+        margin: 22px 0 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-style: italic;
+        font-size: 17px;
+        line-height: 1.5;
+      }
+      .race-link {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        max-width: 420px;
+        min-height: 56px;
+        margin: 24px auto 0;
+        padding: 14px 22px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-size: 16px;
+        font-weight: 800;
+        line-height: 1.2;
+        text-decoration: none;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .race-link:active { transform: scale(0.98); }
+      .race-link:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+      .race-link .arrow { font-size: 18px; line-height: 1; }
+      .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+      .confetti i {
+        position: absolute;
+        top: -14px;
+        width: 9px;
+        height: 14px;
+        border-radius: 2px;
+        opacity: 0;
+        animation: fall 2.6s ease-in forwards;
+      }
+      @keyframes fall {
+        0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+        100% { transform: translateY(560px) rotate(620deg); opacity: 0; }
+      }
+      .again {
+        display: none;
+        margin: 18px auto 0;
+      }
+      .again.show { display: block; }
+      .sr-only {
+        position: absolute; width: 1px; height: 1px;
+        overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+      }
+      @media (min-width: 640px) {
+        main { padding-top: 44px; }
+        .tile { min-height: 84px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="kicker">For Cassy</p>
+      <h1>A little puzzle,<br />then a surprise</h1>
+      <p class="lede">
+        Find five groups of four words that go together.
+        Tap four tiles, then press Submit. No pressure, and hints are free.
+      </p>
+      <hr class="rule" />
+
+      <div class="status-row">
+        <span>Mistakes left
+          <span class="dots" id="dots" aria-hidden="true"></span>
+          <span class="sr-only" id="dotsSr"></span>
+        </span>
+        <span class="selected-count" id="selectedCount">Pick 4 tiles</span>
+      </div>
+
+      <section class="solved" id="solved" aria-label="Solved groups"></section>
+      <section class="grid" id="grid" aria-label="Puzzle tiles"></section>
+
+      <div class="minor-row" id="minorRow">
+        <button type="button" class="minor-btn" id="shuffleBtn">Shuffle</button>
+        <button type="button" class="minor-btn" id="clearBtn">Deselect all</button>
+      </div>
+
+      <section class="hint-box" id="hintBox" aria-label="Hints">
+        <h2>Hints</h2>
+        <ol id="hintList"></ol>
+      </section>
+
+      <button type="button" class="reveal-cta" id="revealBtn">Show me the surprise</button>
+
+      <section class="surprise" id="surprise" aria-label="The surprise">
+        <div class="confetti" id="confetti" aria-hidden="true"></div>
+        <p class="over">You solved it</p>
+        <h2>A race is waiting<br />for you, Cassy</h2>
+        <p class="race">Seoul Marathon 10K</p>
+        <p class="when">Sunday, March 21, 2027</p>
+
+        <div class="details">
+          <div class="detail">
+            <span class="label">Race morning</span>
+            <span class="value">Assembly at 6:30 a.m.
+              <small>Jamsil Sports Complex, Seoul</small>
+            </span>
+          </div>
+          <div class="detail">
+            <span class="label">Day before</span>
+            <span class="value">Kit pickup on March 20
+              <small>Dongdaemun Design Plaza (DDP)</small>
+            </span>
+          </div>
+          <div class="detail">
+            <span class="label">Cheer squad</span>
+            <span class="value">Ronny and Lawson
+              <small>Signs, snacks, and loud cheering included</small>
+            </span>
+          </div>
+        </div>
+
+        <p class="cheer">Ten kilometres, one Seoul morning,<br />and your two biggest fans at the finish line.</p>
+
+        <a class="race-link" href="https://en.dongma.club/product/2027-Seoul-Marathon-10K-course/1281/category/44/display/1/" target="_blank" rel="noopener noreferrer">Race details <span class="arrow" aria-hidden="true">&#8599;</span></a>
+      </section>
+
+      <button type="button" class="btn again" id="againBtn">Play the puzzle again</button>
+
+      <div class="controls">
+        <button type="button" class="btn btn-hint" id="hintBtn">Need a hint?</button>
+        <button type="button" class="btn btn-submit" id="submitBtn" disabled>Submit</button>
+      </div>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      var GROUPS = [
+        {
+          id: "yellow",
+          category: "People who will cheer for you",
+          words: ["RONNY", "LAWSON", "STRANGERS", "VOLUNTEERS"],
+          hint: "Start with your fans. Two names you know, plus two kinds of people who will be cheering along the way."
+        },
+        {
+          id: "green",
+          category: "Race kit",
+          words: ["BIB", "SINGLET", "SHOES", "WATCH"],
+          hint: "Things you wear or check on race morning. One of them has your race number on it."
+        },
+        {
+          id: "blue",
+          category: "Where you are racing",
+          words: ["KOREA", "SEOUL", "HAN RIVER", "JAMSIL"],
+          hint: "Zoom in on a map: country, city, river, then the neighbourhood by the stadium."
+        },
+        {
+          id: "orange",
+          category: "Race day pieces",
+          words: ["START", "10K", "FINISH", "MEDAL"],
+          hint: "Pieces of your race day: where it begins, how far you go, where it ends, and what you get at the end."
+        },
+        {
+          id: "purple",
+          category: "When to be there",
+          words: ["SUNDAY", "MARCH", "21ST", "6:30AM"],
+          hint: "Put these in order and you get a day, a date, and a very early alarm."
+        }
+      ];
+
+      var START_ORDER = [
+        "RONNY", "BIB", "SEOUL", "START",
+        "SUNDAY", "SHOES", "STRANGERS", "HAN RIVER",
+        "10K", "MARCH", "LAWSON", "WATCH",
+        "KOREA", "SINGLET", "21ST", "VOLUNTEERS",
+        "FINISH", "JAMSIL", "6:30AM", "MEDAL"
+      ];
+
+      var MAX_MISTAKES = 6;
+      var REVEAL_AFTER_WRONG = 3;
+
+      var remaining = START_ORDER.slice();
+      var selected = [];
+      var solvedIds = [];
+      var mistakes = 0;
+      var wrongGuesses = 0;
+      var guessedKeys = {};
+      var hintsShownFor = {};
+      var finished = false;
+      var toastTimer = null;
+
+      var gridEl = document.getElementById("grid");
+      var solvedEl = document.getElementById("solved");
+      var submitBtn = document.getElementById("submitBtn");
+      var hintBtn = document.getElementById("hintBtn");
+      var hintBox = document.getElementById("hintBox");
+      var hintList = document.getElementById("hintList");
+      var revealBtn = document.getElementById("revealBtn");
+      var surpriseEl = document.getElementById("surprise");
+      var againBtn = document.getElementById("againBtn");
+      var selectedCountEl = document.getElementById("selectedCount");
+      var dotsEl = document.getElementById("dots");
+      var dotsSrEl = document.getElementById("dotsSr");
+      var toastEl = document.getElementById("toast");
+
+      function groupOf(word) {
+        for (var i = 0; i < GROUPS.length; i++) {
+          if (GROUPS[i].words.indexOf(word) !== -1) return GROUPS[i];
+        }
+        return null;
+      }
+
+      function toast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastEl.classList.remove("show");
+        }, 2400);
+      }
+
+      function renderDots() {
+        var left = Math.max(0, MAX_MISTAKES - mistakes);
+        dotsEl.innerHTML = "";
+        for (var i = 0; i < MAX_MISTAKES; i++) {
+          var d = document.createElement("span");
+          d.className = "dot" + (i < left ? "" : " used");
+          dotsEl.appendChild(d);
+        }
+        dotsSrEl.textContent = left + " of " + MAX_MISTAKES + " mistakes left. Running out does not end the game.";
+      }
+
+      function renderGrid() {
+        gridEl.innerHTML = "";
+        remaining.forEach(function (word) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "tile" + (word.length >= 9 ? " long" : "");
+          b.textContent = word;
+          b.setAttribute("aria-pressed", selected.indexOf(word) !== -1 ? "true" : "false");
+          b.setAttribute("aria-label", word);
+          b.addEventListener("click", function () { toggleTile(word, b); });
+          gridEl.appendChild(b);
+        });
+        gridEl.style.display = remaining.length ? "grid" : "none";
+        updateControls();
+      }
+
+      function updateControls() {
+        submitBtn.disabled = selected.length !== 4 || finished;
+        if (finished) {
+          selectedCountEl.textContent = "Solved";
+        } else if (selected.length === 0) {
+          selectedCountEl.textContent = "Pick 4 tiles";
+        } else if (selected.length < 4) {
+          selectedCountEl.textContent = selected.length + " of 4 picked";
+        } else {
+          selectedCountEl.textContent = "Ready to submit";
+        }
+      }
+
+      function toggleTile(word, el) {
+        if (finished) return;
+        var idx = selected.indexOf(word);
+        if (idx !== -1) {
+          selected.splice(idx, 1);
+          el.setAttribute("aria-pressed", "false");
+        } else {
+          if (selected.length >= 4) {
+            toast("That is four already. Submit, or tap one to swap it out.");
+            return;
+          }
+          selected.push(word);
+          el.setAttribute("aria-pressed", "true");
+        }
+        updateControls();
+      }
+
+      function markTiles(words, className) {
+        var tiles = gridEl.querySelectorAll(".tile");
+        tiles.forEach(function (t) {
+          if (words.indexOf(t.textContent) !== -1) {
+            t.classList.remove("shake", "bounce");
+            void t.offsetWidth;
+            t.classList.add(className);
+          }
+        });
+      }
+
+      function solveGroup(group) {
+        solvedIds.push(group.id);
+        remaining = remaining.filter(function (w) { return group.words.indexOf(w) === -1; });
+        selected = [];
+
+        var bar = document.createElement("div");
+        bar.className = "solved-bar " + group.id;
+        var cat = document.createElement("span");
+        cat.className = "cat";
+        cat.textContent = group.category;
+        var words = document.createElement("span");
+        words.className = "words";
+        words.textContent = group.words.join(", ");
+        bar.appendChild(cat);
+        bar.appendChild(words);
+        solvedEl.appendChild(bar);
+
+        renderGrid();
+
+        if (solvedIds.length === GROUPS.length) {
+          finished = true;
+          hintBtn.disabled = true;
+          hintBtn.textContent = "Solved";
+          document.getElementById("minorRow").style.display = "none";
+          updateControls();
+          setTimeout(function () { showSurprise(true); }, 650);
+        }
+      }
+
+      function submitGuess() {
+        if (selected.length !== 4 || finished) return;
+        var guess = selected.slice();
+        var key = guess.slice().sort().join("|");
+        if (guessedKeys[key]) {
+          toast("You already tried those four. Swap one out.");
+          markTiles(guess, "shake");
+          return;
+        }
+        guessedKeys[key] = true;
+
+        var counts = {};
+        guess.forEach(function (w) {
+          var g = groupOf(w);
+          counts[g.id] = (counts[g.id] || 0) + 1;
+        });
+
+        var bestId = null;
+        var bestCount = 0;
+        Object.keys(counts).forEach(function (id) {
+          if (counts[id] > bestCount) { bestCount = counts[id]; bestId = id; }
+        });
+
+        if (bestCount === 4) {
+          var group = null;
+          GROUPS.forEach(function (g) { if (g.id === bestId) group = g; });
+          markTiles(guess, "bounce");
+          var praise = ["Yes! That is a group.", "Got it. Nicely done.", "Exactly right.", "One more to go.", "That is the last one."];
+          toast(praise[Math.min(solvedIds.length, praise.length - 1)]);
+          setTimeout(function () { solveGroup(group); }, 420);
+          return;
+        }
+
+        mistakes += 1;
+        wrongGuesses += 1;
+        renderDots();
+        markTiles(guess, "shake");
+
+        if (bestCount === 3) {
+          toast("One away! Three of those belong together.");
+        } else if (mistakes >= MAX_MISTAKES) {
+          toast("No more mistake dots, but keep going. This one is forgiving.");
+        } else {
+          toast("Not quite. Try a different mix, or tap for a hint.");
+        }
+
+        if (wrongGuesses >= REVEAL_AFTER_WRONG && !finished) {
+          revealBtn.classList.add("show");
+        }
+      }
+
+      function nextHint() {
+        for (var i = 0; i < GROUPS.length; i++) {
+          var g = GROUPS[i];
+          if (solvedIds.indexOf(g.id) === -1 && !hintsShownFor[g.id]) {
+            hintsShownFor[g.id] = true;
+            hintBox.classList.add("show");
+            var li = document.createElement("li");
+            li.textContent = g.hint;
+            hintList.appendChild(li);
+            if (!hasMoreHints()) {
+              hintBtn.textContent = "No more hints";
+              hintBtn.disabled = true;
+            } else {
+              hintBtn.textContent = "Another hint?";
+            }
+            hintBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            return;
+          }
+        }
+        toast("That is every hint. You have got this.");
+      }
+
+      function hasMoreHints() {
+        return GROUPS.some(function (g) {
+          return solvedIds.indexOf(g.id) === -1 && !hintsShownFor[g.id];
+        });
+      }
+
+      function showSurprise(solvedIt) {
+        if (!solvedIt) {
+          document.querySelector(".surprise .over").textContent = "No need to finish the puzzle";
+        }
+        surpriseEl.classList.add("show");
+        revealBtn.classList.remove("show");
+        againBtn.classList.add("show");
+        launchConfetti();
+        setTimeout(function () {
+          surpriseEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 60);
+      }
+
+      function launchConfetti() {
+        var box = document.getElementById("confetti");
+        box.innerHTML = "";
+        var colors = ["#f9df6d", "#a0c35a", "#b0c4ef", "#f5b26b", "#ba81c5"];
+        for (var i = 0; i < 42; i++) {
+          var piece = document.createElement("i");
+          piece.style.left = Math.random() * 100 + "%";
+          piece.style.background = colors[i % colors.length];
+          piece.style.animationDelay = (Math.random() * 0.7) + "s";
+          piece.style.transform = "rotate(" + Math.floor(Math.random() * 180) + "deg)";
+          box.appendChild(piece);
+        }
+      }
+
+      function resetGame() {
+        remaining = START_ORDER.slice();
+        selected = [];
+        solvedIds = [];
+        mistakes = 0;
+        wrongGuesses = 0;
+        guessedKeys = {};
+        hintsShownFor = {};
+        finished = false;
+        solvedEl.innerHTML = "";
+        hintList.innerHTML = "";
+        hintBox.classList.remove("show");
+        hintBtn.disabled = false;
+        hintBtn.textContent = "Need a hint?";
+        document.getElementById("minorRow").style.display = "";
+        revealBtn.classList.remove("show");
+        surpriseEl.classList.remove("show");
+        againBtn.classList.remove("show");
+        document.querySelector(".surprise .over").textContent = "You solved it";
+        renderDots();
+        renderGrid();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      submitBtn.addEventListener("click", submitGuess);
+      hintBtn.addEventListener("click", nextHint);
+      revealBtn.addEventListener("click", function () { showSurprise(false); });
+      againBtn.addEventListener("click", resetGame);
+
+      document.getElementById("shuffleBtn").addEventListener("click", function () {
+        for (var i = remaining.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = remaining[i];
+          remaining[i] = remaining[j];
+          remaining[j] = tmp;
+        }
+        renderGrid();
+      });
+
+      document.getElementById("clearBtn").addEventListener("click", function () {
+        selected = [];
+        renderGrid();
+      });
+
+      renderDots();
+      renderGrid();
+    </script>
+  </body>
+</html>
